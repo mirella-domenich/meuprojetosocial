@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Impacto & Projetos Sociais</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for professional icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom print styling to hide interactive elements when generating PDF */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            .print-card {
+                border: 1px solid #e2e8f0 !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen transition-colors duration-200">
+
+    <header class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/10 p-2.5 rounded-xl backdrop-blur-sm">
+                    <i class="fa-solid fa-hands-holding-child text-2xl text-emerald-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">ImpactCalc</h1>
+                    <p class="text-xs text-emerald-100">Calculadora e Planejadora de Projetos Sociais</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-400 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center shadow-lg hover:shadow-emerald-500/20">
+                    <i class="fa-solid fa-file-pdf mr-2"></i> Exportar Relatório PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        
+        <!-- Welcome Alerts / Feedback Message Box -->
+        <div id="status-banner" class="hidden mb-6 p-4 rounded-xl border flex items-start space-x-3 no-print">
+            <div id="status-icon" class="text-lg"></div>
+            <div class="flex-1">
+                <h3 id="status-title" class="font-semibold text-sm"></h3>
+                <p id="status-desc" class="text-xs mt-0.5 text-slate-600"></p>
+            </div>
+            <button onclick="dismissBanner()" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Panel: Input & Settings (8 cols on large screens) -->
+            <div class="lg:col-span-7 space-y-8 no-print">
+                
+                <!-- Card 1: Geral & Orçamento Base -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 transition-all hover:shadow-md">
+                    <div class="flex items-center space-x-2 pb-4 mb-4 border-b border-slate-100">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">1</span>
+                        <h2 class="text-lg font-bold text-slate-800">Definições do Projeto & Orçamento</h2>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Nome do Projeto Social</label>
+                            <input type="text" id="project-name" value="Projeto Comunidade Ativa" oninput="updateAllCalculations()" 
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Área Temática Principal</label>
+                            <select id="project-category" onchange="updateAllCalculations()"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white">
+                                <option value="educacao" selected>Educação & Capacitação</option>
+                                <option value="cultura">Cultura & Arte</option>
+                                <option value="meioambiente">Sustentabilidade & Meio Ambiente</option>
+                                <option value="esporte">Esporte & Lazer</option>
+                                <option value="saude">Saúde, Bem-estar & Nutrição</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Orçamento Limite Estimado / Meta (R$)</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">R$</span>
+                                <input type="number" id="budget-limit" value="50000" oninput="updateAllCalculations()"
+                                    class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold text-lg text-emerald-700">
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">Este valor servirá como teto para as análises financeiras e de contrapartidas.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 2: Custos Detalhados -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 transition-all hover:shadow-md">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">2</span>
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-800">Detalhamento de Custos</h2>
+                                <p class="text-xs text-slate-400">Classifique as saídas principais do seu projeto.</p>
+                            </div>
+                        </div>
+                        <button onclick="resetCostsToDefaults()" class="text-xs text-slate-500 hover:text-emerald-600 transition-colors flex items-center">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reiniciar Valores
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Cost Item: Recursos Humanos -->
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <span class="text-sm font-semibold text-slate-700 flex items-center">
+                                    <i class="fa-solid fa-users text-emerald-600 mr-2 w-5"></i> Recursos Humanos & Equipe
+                                </span>
+                                <span class="text-xs text-slate-400">(Educadores, coordenadores, consultores)</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">R$</span>
+                                <input type="number" id="cost-rh" value="20000" oninput="updateAllCalculations()"
+                                    class="cost-input w-full pl-11 pr-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-emerald-500 text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Cost Item: Infraestrutura e Materiais -->
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <span class="text-sm font-semibold text-slate-700 flex items-center">
+                                    <i class="fa-solid fa-school text-emerald-600 mr-2 w-5"></i> Infraestrutura & Materiais
+                                </span>
+                                <span class="text-xs text-slate-400">(Aluguel, computadores, apostilas, insumos)</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">R$</span>
+                                <input type="number" id="cost-infra" value="12000" oninput="updateAllCalculations()"
+                                    class="cost-input w-full pl-11 pr-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-emerald-500 text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Cost Item: Logística -->
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <span class="text-sm font-semibold text-slate-700 flex items-center">
+                                    <i class="fa-solid fa-truck text-emerald-600 mr-2 w-5"></i> Logística & Transporte
+                                </span>
+                                <span class="text-xs text-slate-400">(Passagens, vans, alimentação dos participantes)</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">R$</span>
+                                <input type="number" id="cost-logistics" value="6000" oninput="updateAllCalculations()"
+                                    class="cost-input w-full pl-11 pr-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-emerald-500 text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Cost Item: Comunicação e Divulgação -->
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <span class="text-sm font-semibold text-slate-700 flex items-center">
+                                    <i class="fa-solid fa-bullhorn text-emerald-600 mr-2 w-5"></i> Comunicação & Divulgação
+                                </span>
+                                <span class="text-xs text-slate-400">(Redes sociais, banners, assessoria de imprensa)</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">R$</span>
+                                <input type="number" id="cost-marketing" value="4000" oninput="updateAllCalculations()"
+                                    class="cost-input w-full pl-11 pr-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-emerald-500 text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Cost Item: Reserva de Contingência -->
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <span class="text-sm font-semibold text-slate-700 flex items-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-emerald-600 mr-2 w-5"></i> Reserva de Contingência
+                                </span>
+                                <span class="text-xs text-slate-400">(Indicado reservar de 5% a 10% para imprevistos)</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">R$</span>
+                                <input type="number" id="cost-contingency" value="3000" oninput="updateAllCalculations()"
+                                    class="cost-input w-full pl-11 pr-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-emerald-500 text-sm font-medium">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 3: Análise de Riscos -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 transition-all hover:shadow-md">
+                    <div class="flex items-center space-x-2 pb-4 mb-4 border-b border-slate-100">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">3</span>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Diagnóstico Preventivo de Riscos</h2>
+                            <p class="text-xs text-slate-400">Assinale os fatores de risco aplicáveis ao seu projeto social.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-slate-100 cursor-pointer transition-colors">
+                            <input type="checkbox" id="risk-funding" onchange="updateAllCalculations()" class="risk-checkbox mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded h-4 w-4">
+                            <div class="ml-3">
+                                <span class="text-sm font-semibold text-slate-800">Dependência de uma única fonte de captação</span>
+                                <p class="text-xs text-slate-500 mt-0.5">Se o patrocinador principal recuar, o projeto pode ser inviabilizado imediatamente.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-slate-100 cursor-pointer transition-colors">
+                            <input type="checkbox" id="risk-volunteers" onchange="updateAllCalculations()" class="risk-checkbox mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded h-4 w-4">
+                            <div class="ml-3">
+                                <span class="text-sm font-semibold text-slate-800">Alta dependência de voluntariado não capacitado</span>
+                                <p class="text-xs text-slate-500 mt-0.5">Voluntários sem treinamento podem gerar gargalos de qualidade ou desistências frequentes.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-slate-100 cursor-pointer transition-colors">
+                            <input type="checkbox" id="risk-permission" onchange="updateAllCalculations()" class="risk-checkbox mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded h-4 w-4">
+                            <div class="ml-3">
+                                <span class="text-sm font-semibold text-slate-800">Necessidade de autorizações legais complexas</span>
+                                <p class="text-xs text-slate-500 mt-0.5">Uso de espaços públicos, autorização de menores ou parcerias governamentais morosas.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-slate-100 cursor-pointer transition-colors">
+                            <input type="checkbox" id="risk-retention" onchange="updateAllCalculations()" class="risk-checkbox mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded h-4 w-4">
+                            <div class="ml-3">
+                                <span class="text-sm font-semibold text-slate-800">Baixa adesão do público-alvo (Evasão)</span>
+                                <p class="text-xs text-slate-500 mt-0.5">Risco de a comunidade local não se engajar ou abandonar o projeto antes da conclusão.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-emerald-50/40 rounded-xl border border-slate-100 cursor-pointer transition-colors">
+                            <input type="checkbox" id="risk-inflation" onchange="updateAllCalculations()" class="risk-checkbox mt-1 text-emerald-600 focus:ring-emerald-500 border-slate-300 rounded h-4 w-4">
+                            <div class="ml-3">
+                                <span class="text-sm font-semibold text-slate-800">Flutuação de custos de materiais / Logística cara</span>
+                                <p class="text-xs text-slate-500 mt-0.5">Instabilidade econômica que pode inflacionar os insumos necessários ao longo da execução.</p>
+                            </div>
+                        </label>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Panel: Live Output, Analytics & Counterparts (5 cols on large screens) -->
+            <div class="lg:col-span-5 space-y-8">
+                
+                <!-- Card 4: Saúde Financeira do Projeto -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden transition-all hover:shadow-md">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-emerald-500"></div>
+                    <div class="flex items-center space-x-2 mb-6">
+                        <i class="fa-solid fa-chart-line text-emerald-600 text-lg"></i>
+                        <h2 class="text-lg font-bold text-slate-800">Painel Financeiro Real-Time</h2>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Big budget status tracker -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Custo Total Previsto</span>
+                                <span id="total-costs-display" class="text-xl font-extrabold text-slate-800 block mt-1">R$ 0,00</span>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">Saldo em Relação à Meta</span>
+                                <span id="balance-display" class="text-xl font-extrabold text-slate-800 block mt-1">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <!-- Progress indicator slider -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-500">Uso do Orçamento Disponível</span>
+                                <span id="budget-percentage" class="text-slate-800 font-bold">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                                <div id="budget-progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Category Percentages visualization -->
+                        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                            <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider">Distribuição por Categoria</h4>
+                            
+                            <div class="space-y-2">
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                                        <span>Equipe & RH</span>
+                                        <span id="pct-rh" class="font-bold">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                        <div id="bar-rh" class="bg-blue-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                                        <span>Infraestrutura & Materiais</span>
+                                        <span id="pct-infra" class="font-bold">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                        <div id="bar-infra" class="bg-purple-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                                        <span>Logística & Transporte</span>
+                                        <span id="pct-logistics" class="font-bold">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                        <div id="bar-logistics" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                                        <span>Comunicação & Mkt</span>
+                                        <span id="pct-marketing" class="font-bold">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                        <div id="bar-marketing" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 5: Resultado de Risco -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden transition-all hover:shadow-md">
+                    <div id="risk-border" class="absolute top-0 left-0 w-2 h-full bg-slate-300"></div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fa-solid fa-shield-halved text-slate-500 text-lg" id="risk-header-icon"></i>
+                        <h2 class="text-lg font-bold text-slate-800">Resultado da Análise de Riscos</h2>
+                    </div>
+
+                    <div class="flex items-center space-x-4 p-4 rounded-xl" id="risk-score-box">
+                        <div id="risk-icon" class="w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-inner">
+                            <i class="fa-solid fa-circle-question"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs uppercase font-bold tracking-wider text-slate-400 block">Nível de Vulnerabilidade</span>
+                            <span id="risk-status-text" class="text-lg font-extrabold block">Não Calculado</span>
+                        </div>
+                    </div>
+
+                    <!-- Actionable Mitigations Panel -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+                        <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider flex items-center">
+                            <i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i> Sugestões de Mitigação:
+                        </h4>
+                        <div id="risk-mitigation-suggestions" class="space-y-2 text-xs text-slate-600">
+                            <!-- Injected by JavaScript -->
+                            Selecione opções de risco na etapa anterior para obter recomendações específicas.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 6: Proposta de Contrapartidas -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden transition-all hover:shadow-md no-print">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-indigo-500"></div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-handshake text-indigo-500 text-lg"></i>
+                            <h2 class="text-lg font-bold text-slate-800">Sugestões de Contrapartidas</h2>
+                        </div>
+                        <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase">Patrocínio</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Retornos atrativos para oferecer a empresas ou investidores apoiadores do seu projeto (conforme a área selecionada).</p>
+
+                    <div id="counterparts-container" class="space-y-3">
+                        <!-- Injected dynamic content -->
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- PRINT-ONLY VIEW: Beautiful static layout structured exclusively for PDFs -->
+        <div class="hidden print-only mt-10">
+            <div class="text-center pb-8 border-b-2 border-emerald-600">
+                <h1 class="text-3xl font-extrabold text-slate-800">Relatório Consolidado do Projeto</h1>
+                <p class="text-slate-500 mt-1">Gerado de forma digital e inteligente via ImpactCalc</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 my-8">
+                <div class="border border-slate-200 p-6 rounded-xl">
+                    <h3 class="text-lg font-bold text-slate-700 border-b pb-2 mb-4">Informações Gerais</h3>
+                    <p class="text-sm mb-2"><strong class="text-slate-600">Nome do Projeto:</strong> <span id="print-proj-name" class="font-medium">---</span></p>
+                    <p class="text-sm mb-2"><strong class="text-slate-600">Área Principal:</strong> <span id="print-proj-cat" class="font-medium">---</span></p>
+                    <p class="text-sm"><strong class="text-slate-600">Orçamento de Referência (Meta):</strong> <span id="print-proj-budget" class="font-medium text-emerald-700 font-bold">---</span></p>
+                </div>
+
+                <div class="border border-slate-200 p-6 rounded-xl">
+                    <h3 class="text-lg font-bold text-slate-700 border-b pb-2 mb-4">Saúde Financeira</h3>
+                    <p class="text-sm mb-2"><strong class="text-slate-600">Custo Total Planejado:</strong> <span id="print-proj-total-cost" class="font-medium text-slate-800 font-bold">---</span></p>
+                    <p class="text-sm mb-2"><strong class="text-slate-600">Saldo Financeiro:</strong> <span id="print-proj-balance" class="font-medium">---</span></p>
+                    <p class="text-sm"><strong class="text-slate-600">Eficiência Orçamentária:</strong> <span id="print-proj-efficiency" class="font-medium">---</span></p>
+                </div>
+            </div>
+
+            <div class="border border-slate-200 p-6 rounded-xl my-8">
+                <h3 class="text-lg font-bold text-slate-700 border-b pb-2 mb-4">Distribuição Analítica de Custos</h3>
+                <div class="grid grid-cols-5 gap-4 text-center">
+                    <div class="p-3 bg-slate-50 rounded-lg">
+                        <span class="block text-xs font-bold text-slate-500 uppercase">Equipe</span>
+                        <span id="print-cost-rh" class="text-sm font-semibold text-slate-800">---</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg">
+                        <span class="block text-xs font-bold text-slate-500 uppercase">Infraestrutura</span>
+                        <span id="print-cost-infra" class="text-sm font-semibold text-slate-800">---</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg">
+                        <span class="block text-xs font-bold text-slate-500 uppercase">Logística</span>
+                        <span id="print-cost-log" class="text-sm font-semibold text-slate-800">---</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg">
+                        <span class="block text-xs font-bold text-slate-500 uppercase">Comunicação</span>
+                        <span id="print-cost-mkt" class="text-sm font-semibold text-slate-800">---</span>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg">
+                        <span class="block text-xs font-bold text-slate-500 uppercase">Reserva</span>
+                        <span id="print-cost-res" class="text-sm font-semibold text-slate-800">---</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 my-8">
+                <div class="border border-slate-200 p-6 rounded-xl">
+                    <h3 class="text-lg font-bold text-slate-700 border-b pb-2 mb-4">Análise de Risco Consolidada</h3>
+                    <p class="text-sm mb-2"><strong class="text-slate-600">Risco Avaliado:</strong> <span id="print-risk-level" class="font-bold">---</span></p>
+                    <div id="print-risk-suggestions" class="text-xs text-slate-600 space-y-2 mt-4">
+                        <!-- Cloned recommendations -->
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 p-6 rounded-xl">
+                    <h3 class="text-lg font-bold text-slate-700 border-b pb-2 mb-4">Propostas de Contrapartida Relevantes</h3>
+                    <div id="print-counterparts" class="text-xs text-slate-600 space-y-2">
+                        <!-- Cloned counter parts -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center text-[10px] text-slate-400 mt-20 border-t pt-4">
+                "O impacto social de hoje constrói o futuro de amanhã." | Relatório de planejamento referencial de utilidade pública.
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Core cost variables initialized to avoid layout flashes on load
+        const DEFAULT_COSTS = {
+            rh: 20000,
+            infra: 12000,
+            logistics: 6000,
+            marketing: 4000,
+            contingency: 3000
+        };
+
+        // Initialize calculations immediately upon window loaded sequence
+        window.onload = function() {
+            updateAllCalculations();
+        };
+
+        // Easily roll costs back to template configurations
+        function resetCostsToDefaults() {
+            document.getElementById('cost-rh').value = DEFAULT_COSTS.rh;
+            document.getElementById('cost-infra').value = DEFAULT_COSTS.infra;
+            document.getElementById('cost-logistics').value = DEFAULT_COSTS.logistics;
+            document.getElementById('cost-marketing').value = DEFAULT_COSTS.marketing;
+            document.getElementById('cost-contingency').value = DEFAULT_COSTS.contingency;
+            
+            showBanner('success', 'Sucesso!', 'Valores de custos reiniciados para o modelo padrão.');
+            updateAllCalculations();
+        }
+
+        // Format raw float values as beautiful localized currency
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        }
+
+        // Main reactive hub containing mathematical & parsing pipelines
+        function updateAllCalculations() {
+            // 1. Reading input state safely
+            const budgetLimit = parseFloat(document.getElementById('budget-limit').value) || 0;
+            const costRH = parseFloat(document.getElementById('cost-rh').value) || 0;
+            const costInfra = parseFloat(document.getElementById('cost-infra').value) || 0;
+            const costLogistics = parseFloat(document.getElementById('cost-logistics').value) || 0;
+            const costMarketing = parseFloat(document.getElementById('cost-marketing').value) || 0;
+            const costContingency = parseFloat(document.getElementById('cost-contingency').value) || 0;
+
+            const totalCosts = costRH + costInfra + costLogistics + costMarketing + costContingency;
+            const balance = budgetLimit - totalCosts;
+
+            // 2. Budget limits overflow checks and display
+            document.getElementById('total-costs-display').innerText = formatCurrency(totalCosts);
+            const balanceDisplay = document.getElementById('balance-display');
+            balanceDisplay.innerText = formatCurrency(balance);
+
+            if (balance < 0) {
+                balanceDisplay.className = "text-xl font-extrabold text-rose-600 block mt-1";
+                showBanner('error', 'Orçamento Estourado!', `Você superou o teto planejado em ${formatCurrency(Math.abs(balance))}. Reduza custos ou busque novas fontes de apoio.`);
+            } else if (totalCosts > 0 && balance >= 0) {
+                balanceDisplay.className = "text-xl font-extrabold text-emerald-600 block mt-1";
+                // Hide error banner if it was open due to a past deficit
+                const currentBannerType = document.getElementById('status-banner').dataset.type;
+                if (currentBannerType === 'error') dismissBanner();
+            }
+
+            // Calculate percentage of budget utilized
+            let usagePct = 0;
+            if (budgetLimit > 0) {
+                usagePct = Math.round((totalCosts / budgetLimit) * 100);
+            }
+            document.getElementById('budget-percentage').innerText = `${usagePct}%`;
+
+            const progressBar = document.getElementById('budget-progress-bar');
+            progressBar.style.width = `${Math.min(usagePct, 100)}%`;
+            if (usagePct > 100) {
+                progressBar.className = "bg-rose-500 h-full rounded-full transition-all duration-300";
+            } else if (usagePct > 85) {
+                progressBar.className = "bg-amber-500 h-full rounded-full transition-all duration-300";
+            } else {
+                progressBar.className = "bg-emerald-500 h-full rounded-full transition-all duration-300";
+            }
+
+            // Calculate individual segment ratios and render bars
+            const pctRH = totalCosts > 0 ? Math.round((costRH / totalCosts) * 100) : 0;
+            const pctInfra = totalCosts > 0 ? Math.round((costInfra / totalCosts) * 100) : 0;
+            const pctLogistics = totalCosts > 0 ? Math.round((costLogistics / totalCosts) * 100) : 0;
+            const pctMarketing = totalCosts > 0 ? Math.round((costMarketing / totalCosts) * 100) : 0;
+
+            document.getElementById('pct-rh').innerText = `${pctRH}%`;
+            document.getElementById('pct-infra').innerText = `${pctInfra}%`;
+            document.getElementById('pct-logistics').innerText = `${pctLogistics}%`;
+            document.getElementById('pct-marketing').innerText = `${pctMarketing}%`;
+
+            document.getElementById('bar-rh').style.width = `${pctRH}%`;
+            document.getElementById('bar-infra').style.width = `${pctInfra}%`;
+            document.getElementById('bar-logistics').style.width = `${pctLogistics}%`;
+            document.getElementById('bar-marketing').style.width = `${pctMarketing}%`;
+
+            // 3. Analyzing risk variables status and metrics
+            evaluateRisks();
+
+            // 4. Custom corporate sponsorships returns engine
+            generateCounterparts(budgetLimit);
+
+            // 5. Update PDF mirror print values to keep both layers synchronized
+            syncPrintValues(budgetLimit, totalCosts, balance, usagePct, costRH, costInfra, costLogistics, costMarketing, costContingency);
+        }
+
+        // Comprehensive multi-factor evaluation of risk matrices
+        function evaluateRisks() {
+            const risks = [
+                { id: 'risk-funding', text: 'Dependência de fonte única', advice: 'Busque fracionar metas de fomento em cotas menores (ouro, prata, bronze) e faça campanhas de financiamento coletivo (crowdfunding) para mobilizar pequenos doadores.' },
+                { id: 'risk-volunteers', text: 'Dependência de voluntários sem treino', advice: 'Crie uma jornada de integração digital onboarding e organize pelo menos um workshop obrigatório de alinhamento metodológico e de segurança.' },
+                { id: 'risk-permission', text: 'Burocracia de licenças ou alvarás', advice: 'Inicie os trâmites cartorários ou de parcerias com o setor público com antecedência de 90 dias, mantendo planos de transição estruturados se as autorizações demorarem.' },
+                { id: 'risk-retention', text: 'Evasão do público-alvo', advice: 'Desenvolva canais diretos de comunicação com o público (WhatsApp, lideranças comunitárias), ouça feedbacks de imediato e dê incentivos sociais como certificados, lanches e prêmios de participação.' },
+                { id: 'risk-inflation', text: 'Flutuação de custos de materiais', advice: 'Consolide parcerias exclusivas de compras antecipadas, busque compras coletivas por atacado ou utilize materiais reutilizáveis e recicláveis para cortar dependências de mercado.' }
+            ];
+
+            let checkedCount = 0;
+            const activeMitigations = [];
+
+            risks.forEach(risk => {
+                const element = document.getElementById(risk.id);
+                if (element && element.checked) {
+                    checkedCount++;
+                    activeMitigations.push(risk.advice);
+                }
+            });
+
+            const border = document.getElementById('risk-border');
+            const iconContainer = document.getElementById('risk-icon');
+            const scoreBox = document.getElementById('risk-score-box');
+            const statusText = document.getElementById('risk-status-text');
+            const headerIcon = document.getElementById('risk-header-icon');
+            const mitigationBox = document.getElementById('risk-mitigation-suggestions');
+
+            // Visual dynamic rendering based on risk flags checked
+            if (checkedCount === 0) {
+                border.className = "absolute top-0 left-0 w-2 h-full bg-slate-300";
+                iconContainer.className = "w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-inner bg-slate-100 text-slate-500";
+                iconContainer.innerHTML = '<i class="fa-solid fa-square-poll-horizontal"></i>';
+                scoreBox.className = "flex items-center space-x-4 p-4 rounded-xl bg-slate-50";
+                statusText.innerText = "Excelente (Sob Controle)";
+                statusText.className = "text-lg font-extrabold text-slate-600 block";
+                headerIcon.className = "fa-solid fa-shield-halved text-slate-500 text-lg";
+                mitigationBox.innerHTML = '<p class="text-slate-500 italic">Parabéns! Nenhum indicador de vulnerabilidade crítica foi selecionado. Continue monitorando os riscos do projeto periodicamente.</p>';
+            } else if (checkedCount <= 2) {
+                border.className = "absolute top-0 left-0 w-2 h-full bg-sky-500";
+                iconContainer.className = "w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-inner bg-sky-100 text-sky-600";
+                iconContainer.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+                scoreBox.className = "flex items-center space-x-4 p-4 rounded-xl bg-sky-50";
+                statusText.innerText = "Risco Aceitável (Baixo)";
+                statusText.className = "text-lg font-extrabold text-sky-700 block";
+                headerIcon.className = "fa-solid fa-circle-check text-sky-500 text-lg";
+                renderMitigations(activeMitigations, mitigationBox);
+            } else if (checkedCount <= 4) {
+                border.className = "absolute top-0 left-0 w-2 h-full bg-amber-500";
+                iconContainer.className = "w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-inner bg-amber-100 text-amber-600";
+                iconContainer.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                scoreBox.className = "flex items-center space-x-4 p-4 rounded-xl bg-amber-50";
+                statusText.innerText = "Atenção Média (Moderado)";
+                statusText.className = "text-lg font-extrabold text-amber-700 block";
+                headerIcon.className = "fa-solid fa-triangle-exclamation text-amber-500 text-lg";
+                renderMitigations(activeMitigations, mitigationBox);
+            } else {
+                border.className = "absolute top-0 left-0 w-2 h-full bg-rose-500";
+                iconContainer.className = "w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-inner bg-rose-100 text-rose-600";
+                iconContainer.innerHTML = '<i class="fa-solid fa-skull-crossbones"></i>';
+                scoreBox.className = "flex items-center space-x-4 p-4 rounded-xl bg-rose-50";
+                statusText.innerText = "Risco Crítico (Instável)";
+                statusText.className = "text-lg font-extrabold text-rose-700 block";
+                headerIcon.className = "fa-solid fa-shield-virus text-rose-500 text-lg";
+                renderMitigations(activeMitigations, mitigationBox);
+            }
+        }
+
+        // Build list nodes inside mitigations box element
+        function renderMitigations(mitigations, element) {
+            let html = '<ul class="space-y-2.5 list-disc pl-4">';
+            mitigations.forEach(item => {
+                html += `<li class="leading-relaxed font-normal">${item}</li>`;
+            });
+            html += '</ul>';
+            element.innerHTML = html;
+        }
+
+        // Select database content based on themes and generate matching counterparts
+        function generateCounterparts(budget) {
+            const category = document.getElementById('project-category').value;
+            const container = document.getElementById('counterparts-container');
+            
+            // Core library containing categorized counterpart sets
+            const database = {
+                educacao: [
+                    { title: "Naming Rights de Sala de Aula", desc: "A empresa patrocinadora nomeia o espaço principal onde as capacitações serão ministradas.", icon: "fa-school" },
+                    { title: "Painel de Logomarcas no Material Didático", desc: "Estampe e evidencie a logomarca do apoiador na capa de cadernos, cartilhas e apostilas distribuídas.", icon: "fa-book-open" },
+                    { title: "Vídeo de Encerramento com Depoimento dos Alunos", desc: "Uma mídia de alta qualidade exibindo o logos corporativos e agradecimentos sinceros das crianças ou adultos beneficiados.", icon: "fa-video" }
+                ],
+                cultura: [
+                    { title: "Cota de Exposição em Palcos e Banner Principal", desc: "A logo do patrocinador ficará em destaque nas laterais do palco principal do evento ou espetáculo.", icon: "fa-masks-theater" },
+                    { title: "Agradecimento público ao vivo de MC/Apresentadores", desc: "Menções sonoras da marca pelo mestre de cerimônias durante os momentos mais importantes da agenda cultural.", icon: "fa-microphone" },
+                    { title: "Área VIP e distribuição de ingressos cortesia", desc: "Espaço exclusivo para executivos ou colaboradores do patrocinador assistirem ao espetáculo com tratamento de honra.", icon: "fa-ticket" }
+                ],
+                meioambiente: [
+                    { title: "Certificado de Neutro / Amigo da Natureza", desc: "Selo digital exclusivo para o patrocinador utilizar em suas redes sociais e embalagens demonstrando seu apoio ecológico.", icon: "fa-leaf" },
+                    { title: "Placa no Bosque/Horta Comunitária", desc: "Inserção do logo da empresa esculpido ou gravado no painel oficial localizado no centro da horta ou floresta plantada.", icon: "fa-tree" },
+                    { title: "Voluntariado Corporativo Integrado", desc: "Dia dedicado para os próprios colaboradores da empresa patrocinadora irem ao campo plantar árvores ou dar palestras ecológicas.", icon: "fa-users-gear" }
+                ],
+                esporte: [
+                    { title: "Logo oficial na frente dos uniformes", desc: "Estampe e evidencie a marca do patrocinador no peitoral ou mangas de toda a vestimenta e uniformes das equipes e atletas.", icon: "fa-shirt" },
+                    { title: "Logomarca gravada em Medalhas e Troféus", desc: "Símbolos e marcas da corporação aplicados nos fundos de troféus e fitas de medalhas entregues aos vencedores do campeonato.", icon: "fa-trophy" },
+                    { title: "Banner promocional nas redes oficiais da liga", desc: "Publicações estruturadas ao longo do mês marcando o perfil da empresa como aliada dos jovens atletas.", icon: "fa-mobile-screen-button" }
+                ],
+                saude: [
+                    { title: "Logotipo nos jalecos de especialistas e profissionais", desc: "Profissionais de saúde parceiros utilizarão jalecos personalizados contendo discretamente o logo da sua organização.", icon: "fa-user-doctor" },
+                    { title: "Distribuição de kits de higiene com branding integrado", desc: "Kits preventivos distribuídos à população carente com envelopes envelopados com o design conceitual do patrocinador.", icon: "fa-kit-medical" },
+                    { title: "Banner rotativo na sala de espera de exames comunitários", desc: "Painéis informativos exibindo o papel social que a patrocinadora assume de braços dados com a saúde da comunidade.", icon: "fa-display" }
+                ]
+            };
+
+            const list = database[category] || database.educacao;
+            container.innerHTML = '';
+
+            list.forEach(item => {
+                const itemHTML = `
+                    <div class="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-100 flex items-start space-x-3 transition-colors relative group">
+                        <div class="bg-indigo-50 p-2 rounded-lg text-indigo-600 mt-0.5">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-xs font-bold text-slate-800">${item.title}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">${item.desc}</p>
+                        </div>
+                        <button onclick="copyToClipboard('${item.title} - ${item.desc}')" title="Copiar Contrapartida" 
+                            class="text-slate-400 hover:text-indigo-600 absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                `;
+                container.innerHTML += itemHTML;
+            });
+        }
+
+        // Safe clipboard copier script fallback utilizing document.execCommand
+        function copyToClipboard(text) {
+            const tempEl = document.createElement('textarea');
+            tempEl.value = text;
+            document.body.appendChild(tempEl);
+            tempEl.select();
+            
+            try {
+                document.execCommand('copy');
+                showBanner('success', 'Copiado para Área de Transferência!', 'Dica de contrapartida copiada com sucesso para você utilizar no seu edital.');
+            } catch (err) {
+                console.error('Falha ao copiar conteúdo selecionado:', err);
+            }
+            
+            document.body.removeChild(tempEl);
+        }
+
+        // Global Dynamic custom alert feedback messages
+        function showBanner(type, title, description) {
+            const banner = document.getElementById('status-banner');
+            const icon = document.getElementById('status-icon');
+            const titleEl = document.getElementById('status-title');
+            const descEl = document.getElementById('status-desc');
+
+            banner.dataset.type = type;
+            banner.classList.remove('hidden');
+
+            if (type === 'success') {
+                banner.className = "mb-6 p-4 rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-800 flex items-start space-x-3 no-print";
+                icon.className = "text-lg text-emerald-500";
+                icon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+            } else if (type === 'error') {
+                banner.className = "mb-6 p-4 rounded-xl border border-rose-100 bg-rose-50 text-rose-800 flex items-start space-x-3 no-print";
+                icon.className = "text-lg text-rose-500";
+                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+            } else {
+                banner.className = "mb-6 p-4 rounded-xl border border-slate-100 bg-slate-50 text-slate-800 flex items-start space-x-3 no-print";
+                icon.className = "text-lg text-slate-500";
+                icon.innerHTML = '<i class="fa-solid fa-bell"></i>';
+            }
+
+            titleEl.innerText = title;
+            descEl.innerText = description;
+        }
+
+        // Instantly hide the feedback warnings
+        function dismissBanner() {
+            document.getElementById('status-banner').classList.add('hidden');
+        }
+
+        // Mirrors calculations to the hidden print section for consistent PDF generation
+        function syncPrintValues(budget, totalCosts, balance, usagePct, costRH, costInfra, costLogistics, costMarketing, costContingency) {
+            // General Info
+            document.getElementById('print-proj-name').innerText = document.getElementById('project-name').value || "Não definido";
+            
+            const catSelect = document.getElementById('project-category');
+            document.getElementById('print-proj-cat').innerText = catSelect.options[catSelect.selectedIndex].text;
+            document.getElementById('print-proj-budget').innerText = formatCurrency(budget);
+
+            // Health Section
+            document.getElementById('print-proj-total-cost').innerText = formatCurrency(totalCosts);
+            const balanceEl = document.getElementById('print-proj-balance');
+            balanceEl.innerText = formatCurrency(balance);
+            if (balance < 0) {
+                balanceEl.className = "font-medium text-rose-600 font-bold";
+            } else {
+                balanceEl.className = "font-medium text-emerald-700 font-bold";
+            }
+            document.getElementById('print-proj-efficiency').innerText = `${usagePct}% do limite utilizado`;
+
+            // Breakdowns Sync
+            document.getElementById('print-cost-rh').innerText = formatCurrency(costRH);
+            document.getElementById('print-cost-infra').innerText = formatCurrency(costInfra);
+            document.getElementById('print-cost-log').innerText = formatCurrency(costLogistics);
+            document.getElementById('print-cost-mkt').innerText = formatCurrency(costMarketing);
+            document.getElementById('print-cost-res').innerText = formatCurrency(costContingency);
+
+            // Risk Clone Sync
+            document.getElementById('print-risk-level').innerText = document.getElementById('risk-status-text').innerText;
+            document.getElementById('print-risk-suggestions').innerHTML = document.getElementById('risk-mitigation-suggestions').innerHTML;
+
+            // Counterparts Clone Sync
+            const counterpartsClone = document.getElementById('counterparts-container').cloneNode(true);
+            // Remove interactive copy button elements on cloned print container to stay sleek
+            const buttons = counterpartsClone.querySelectorAll('button');
+            buttons.forEach(btn => btn.remove());
+            document.getElementById('print-counterparts').innerHTML = counterpartsClone.innerHTML;
+        }
+    </script>
+</body>
+</html>
